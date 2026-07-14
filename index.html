@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Dayzzzz</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #ffecd2, #fcb69f);
+      margin: 0;
+      padding: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .container {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+    .card {
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      padding: 25px;
+      width: 320px;
+      transition: transform 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+    }
+    h2, h3 {
+      margin-top: 0;
+      text-align: center;
+      color: #333;
+    }
+    textarea, input, button {
+      width: 100%;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      padding: 10px;
+      font-size: 14px;
+    }
+    textarea {
+      height: auto;
+      resize: none;
+      line-height: 1.4em;
+    }
+    button {
+      background: #ff7e5f;
+      color: white;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: #eb5757;
+    }
+    .emoji-picker {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 15px;
+    }
+    .emoji-btn {
+      font-size: 24px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.2s ease;
+    }
+    .emoji-btn:hover {
+      transform: scale(1.2);
+    }
+    .emoji-btn.selected {
+      border-bottom: 2px solid #ff7e5f;
+    }
+    .entry {
+      border-bottom: 1px solid #eee;
+      padding: 10px 0;
+    }
+    .entry img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+    .analytics-container p {
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Diary Input -->
+    <div class="card">
+      <h2>✨ My Dayzzz</h2>
+      <textarea id="diaryText" placeholder="Write up to 5 lines..."></textarea>
+      
+      <!-- Emoji Picker -->
+      <div class="emoji-picker">
+        <button class="emoji-btn" onclick="selectEmoji('😀')">😀</button>
+        <button class="emoji-btn" onclick="selectEmoji('😢')">😢</button>
+        <button class="emoji-btn" onclick="selectEmoji('😴')">😴</button>
+        <button class="emoji-btn" onclick="selectEmoji('😡')">😡</button>
+        <button class="emoji-btn" onclick="selectEmoji('🤗')">🤗</button>
+      </div>
+      
+      <input type="file" id="photoUpload" accept="image/*">
+      <button onclick="saveEntry()">Save Entry</button>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <h3>📜 History</h3>
+      <div id="history"></div>
+    </div>
+
+    <!-- Analytics -->
+    <div class="card analytics-container">
+      <h3>📊 Analytics</h3>
+      <div id="analytics"></div>
+    </div>
+  </div>
+
+  <script>
+    let entries = JSON.parse(localStorage.getItem("diaryEntries")) || [];
+    let selectedEmoji = "";
+
+    // Enforce max 5 lines
+    const diaryText = document.getElementById("diaryText");
+    diaryText.addEventListener("input", () => {
+      let lines = diaryText.value.split("\n");
+      if (lines.length > 5) {
+        diaryText.value = lines.slice(0, 5).join("\n");
+        alert("Only 5 lines are allowed!");
+      }
+    });
+
+    function selectEmoji(emoji) {
+      selectedEmoji = emoji;
+      document.querySelectorAll(".emoji-btn").forEach(btn => btn.classList.remove("selected"));
+      event.target.classList.add("selected");
+    }
+
+    function saveEntry() {
+      const text = diaryText.value.trim();
+      const photoInput = document.getElementById("photoUpload");
+
+      if (!text) {
+        alert("Please write something in your diary!");
+        return;
+      }
+      if (!selectedEmoji) {
+        alert("Please select a mood emoji!");
+        return;
+      }
+
+      if (photoInput.files.length > 0) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const entry = { 
+            text, 
+            emoji: selectedEmoji, 
+            photoURL: e.target.result, // Base64 image data
+            date: new Date().toLocaleString() 
+          };
+          entries.push(entry);
+          localStorage.setItem("diaryEntries", JSON.stringify(entries));
+          resetForm();
+          renderHistory();
+          renderAnalytics();
+        };
+        reader.readAsDataURL(photoInput.files[0]); // Convert to Base64
+      } else {
+        const entry = { 
+          text, 
+          emoji: selectedEmoji, 
+          photoURL: "", 
+          date: new Date().toLocaleString() 
+        };
+        entries.push(entry);
+        localStorage.setItem("diaryEntries", JSON.stringify(entries));
+        resetForm();
+        renderHistory();
+        renderAnalytics();
+      }
+    }
+
+    function resetForm() {
+      diaryText.value = "";
+      document.getElementById("photoUpload").value = "";
+      selectedEmoji = "";
+      document.querySelectorAll(".emoji-btn").forEach(btn => btn.classList.remove("selected"));
+    }
+
+    function renderHistory() {
+      const historyDiv = document.getElementById("history");
+      historyDiv.innerHTML = "";
+      entries.forEach(e => {
+        const div = document.createElement("div");
+        div.className = "entry";
+        div.innerHTML = `<strong>${e.date}</strong><br>${e.text}<br>${e.emoji}` +
+                        (e.photoURL ? `<img src="${e.photoURL}">` : "");
+        historyDiv.appendChild(div);
+      });
+    }
+
+    function renderAnalytics() {
+      const analyticsDiv = document.getElementById("analytics");
+      if (entries.length === 0) {
+        analyticsDiv.innerHTML = "<p>No entries yet.</p>";
+        return;
+      }
+
+      const moodCount = {};
+      entries.forEach(e => {
+        moodCount[e.emoji] = (moodCount[e.emoji] || 0) + 1;
+      });
+
+      const avgLength = entries.reduce((sum, e) => sum + e.text.length, 0) / entries.length;
+
+      analyticsDiv.innerHTML = `
+        <p>Total entries: ${entries.length}</p>
+        <p>Average text length: ${avgLength.toFixed(1)} characters</p>
+        <p>Mood counts:</p>
+        <ul>${Object.entries(moodCount).map(([m, c]) => `<li>${m}: ${c}</li>`).join("")}</ul>
+      `;
+    }
+
+    renderHistory();
+    renderAnalytics();
+  </script>
+</body>
+</html>
+
